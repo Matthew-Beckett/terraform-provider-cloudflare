@@ -23,21 +23,22 @@ type SourceTunnelCloudflaredModel struct {
 // cloudflare_zero_trust_tunnel_cloudflared. Defined locally to avoid an import
 // cycle with the parent service package.
 type TargetTunnelCloudflaredModel struct {
-	ID              types.String                                                          `tfsdk:"id"`
-	AccountID       types.String                                                          `tfsdk:"account_id"`
-	ConfigSrc       types.String                                                          `tfsdk:"config_src"`
-	Name            types.String                                                          `tfsdk:"name"`
-	TunnelSecret    types.String                                                          `tfsdk:"tunnel_secret"`
-	AccountTag      types.String                                                          `tfsdk:"account_tag"`
-	ConnsActiveAt   timetypes.RFC3339                                                     `tfsdk:"conns_active_at"`
-	ConnsInactiveAt timetypes.RFC3339                                                     `tfsdk:"conns_inactive_at"`
-	CreatedAt       timetypes.RFC3339                                                     `tfsdk:"created_at"`
-	DeletedAt       timetypes.RFC3339                                                     `tfsdk:"deleted_at"`
-	RemoteConfig    types.Bool                                                            `tfsdk:"remote_config"`
-	Status          types.String                                                          `tfsdk:"status"`
-	TunType         types.String                                                          `tfsdk:"tun_type"`
-	Connections     customfield.NestedObjectList[TargetTunnelCloudflaredConnectionsModel] `tfsdk:"connections"`
-	Metadata        jsontypes.Normalized                                                  `tfsdk:"metadata"`
+	ID                         types.String                                                          `tfsdk:"id"`
+	AccountID                  types.String                                                          `tfsdk:"account_id"`
+	ConfigSrc                  types.String                                                          `tfsdk:"config_src"`
+	Name                       types.String                                                          `tfsdk:"name"`
+	TunnelSecret               types.String                                                          `tfsdk:"tunnel_secret"`
+	CleanupConnectionsOnDelete types.Bool                                                            `tfsdk:"cleanup_connections_on_delete"`
+	AccountTag                 types.String                                                          `tfsdk:"account_tag"`
+	ConnsActiveAt              timetypes.RFC3339                                                     `tfsdk:"conns_active_at"`
+	ConnsInactiveAt            timetypes.RFC3339                                                     `tfsdk:"conns_inactive_at"`
+	CreatedAt                  timetypes.RFC3339                                                     `tfsdk:"created_at"`
+	DeletedAt                  timetypes.RFC3339                                                     `tfsdk:"deleted_at"`
+	RemoteConfig               types.Bool                                                            `tfsdk:"remote_config"`
+	Status                     types.String                                                          `tfsdk:"status"`
+	TunType                    types.String                                                          `tfsdk:"tun_type"`
+	Connections                customfield.NestedObjectList[TargetTunnelCloudflaredConnectionsModel] `tfsdk:"connections"`
+	Metadata                   jsontypes.Normalized                                                  `tfsdk:"metadata"`
 }
 
 // TargetTunnelCloudflaredConnectionsModel mirrors the v5 connections nested object.

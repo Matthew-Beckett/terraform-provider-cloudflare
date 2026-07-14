@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -62,6 +63,12 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Sets the password required to run a locally-managed tunnel. Must be at least 32 bytes and encoded as a base64 string.",
 				Optional:    true,
 				Sensitive:   true,
+			},
+			"cleanup_connections_on_delete": schema.BoolAttribute{
+				Description: "If `true`, tunnel destroy will first remove all active cloudflared connections, wait for tunnel status to become `down`, and then delete the tunnel.",
+				Computed:    true,
+				Optional:    true,
+				Default:     booldefault.StaticBool(false),
 			},
 			"account_tag": schema.StringAttribute{
 				Description: "Cloudflare account ID",
