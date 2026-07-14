@@ -42,6 +42,7 @@ func Transform(ctx context.Context, source *SourceTunnelCloudflaredModel) (*Targ
 	}
 
 	// New v5 computed fields — null until provider Read populates them
+	target.CleanupConnectionsOnDelete = types.BoolValue(false)
 	target.AccountTag = types.StringNull()
 	target.ConnsActiveAt = timetypes.NewRFC3339Null()
 	target.ConnsInactiveAt = timetypes.NewRFC3339Null()

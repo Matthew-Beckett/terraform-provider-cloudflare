@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/cloudflare/cloudflare-go/v7"
 	"github.com/cloudflare/cloudflare-go/v7/option"
+	"github.com/cloudflare/cloudflare-go/v7/shared"
 	"github.com/cloudflare/cloudflare-go/v7/zero_trust"
 	"github.com/cloudflare/terraform-provider-cloudflare/internal/apijson"
 	"github.com/cloudflare/terraform-provider-cloudflare/internal/importpath"
@@ -203,6 +205,28 @@ func (r *ZeroTrustTunnelCloudflaredResource) Delete(ctx context.Context, req res
 		return
 	}
 
+	if !data.CleanupConnectionsOnDelete.IsNull() && data.CleanupConnectionsOnDelete.ValueBool() {
+		_, err := r.client.ZeroTrust.Tunnels.Cloudflared.Connections.Delete(
+			ctx,
+			data.ID.ValueString(),
+			zero_trust.TunnelCloudflaredConnectionDeleteParams{
+				AccountID: cloudflare.F(data.AccountID.ValueString()),
+			},
+			option.WithMiddleware(logging.Middleware(ctx)),
+		)
+		if err != nil {
+			resp.Diagnostics.AddError("failed to clean up tunnel connections before delete", err.Error())
+			return
+		}
+
+		err = r.waitForTunnelDown(ctx, data.AccountID.ValueString(), data.ID.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddError("failed waiting for tunnel to reach down status before delete", err.Error())
+			return
+		}
+	}
+
+	res := new(http.Response)
 	_, err := r.client.ZeroTrust.Tunnels.Cloudflared.Delete(
 		ctx,
 		data.ID.ValueString(),
@@ -211,6 +235,10 @@ func (r *ZeroTrustTunnelCloudflaredResource) Delete(ctx context.Context, req res
 		},
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
+	if res != nil && res.StatusCode == http.StatusNotFound {
+		resp.State.RemoveResource(ctx)
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
@@ -266,4 +294,46 @@ func (r *ZeroTrustTunnelCloudflaredResource) ImportState(ctx context.Context, re
 
 func (r *ZeroTrustTunnelCloudflaredResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
 
+}
+
+func (r *ZeroTrustTunnelCloudflaredResource) waitForTunnelDown(ctx context.Context, accountID, tunnelID string) error {
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+
+	for {
+		down, notFound, err := r.tunnelDownOrNotFound(ctx, accountID, tunnelID)
+		if err != nil {
+			return err
+		}
+		if down || notFound {
+			return nil
+		}
+
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("timed out waiting for tunnel %q to become down: %w", tunnelID, ctx.Err())
+		case <-ticker.C:
+		}
+	}
+}
+
+func (r *ZeroTrustTunnelCloudflaredResource) tunnelDownOrNotFound(ctx context.Context, accountID, tunnelID string) (bool, bool, error) {
+	res := new(http.Response)
+	tunnel, err := r.client.ZeroTrust.Tunnels.Cloudflared.Get(
+		ctx,
+		tunnelID,
+		zero_trust.TunnelCloudflaredGetParams{
+			AccountID: cloudflare.F(accountID),
+		},
+		option.WithResponseBodyInto(&res),
+		option.WithMiddleware(logging.Middleware(ctx)),
+	)
+	if res != nil && res.StatusCode == http.StatusNotFound {
+		return false, true, nil
+	}
+	if err != nil {
+		return false, false, err
+	}
+
+	return tunnel.Status == shared.CloudflareTunnelStatusDown, false, nil
 }
